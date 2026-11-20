@@ -1,0 +1,6 @@
+decoder32.v
+dffe_ref.v
+reg32bit.v
+regfile.v
+regfile_tb.v
+triStateBuffer.v

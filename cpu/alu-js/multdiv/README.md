@@ -1,0 +1,5 @@
+The multiplier uses radix-4 modified Booth encoding to generate 16 signed partial products. A Wallace-style carry-save adder tree reduces them to two values, which a 64-bit carry-lookahead adder combines. Then, the lower 32 bits produced by this are treated as the multiplier's result. Currently, multiplication overflow occurs when the upper 32 bits do not match the sign extension of the result.
+
+The divider uses non-restoring division over 32 iterations. It also stores the operand magnitudes, divisor, quotient sign, and iteration count. A combined 64-bit register holds the remainder and quotient. Each iteration shifts this register and adds or subtracts the divisor using the ALU adder. The saved sign is then applied to the final quotient.
+
+Operands are captured initially when an operation starts. A new request replaces the current operation. A saved operation bit selects the outputs, and ready is asserted for one clock cycle on completion, including exceptions. Exceptions indicate one of: multiplication overflow, division by zero, or division of -2147483648 by -1.

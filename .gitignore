@@ -1,0 +1,14 @@
+/build/
+/tools/
+/.Xil/
+__pycache__/
+*.pyc
+*.vvp
+*.vcd
+*.log
+*.jou
+*.bit
+*.bin
+*_actual.csv
+*_diff.csv
+/cpu/regfile/regfile
