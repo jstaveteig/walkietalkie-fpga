@@ -1,13 +1,46 @@
 cd [file dirname [file normalize [info script]]]
+set action [lindex $argv 0]
+if {$action eq "program" || $action eq "flash"} {
+    open_hw_manager
+    connect_hw_server
+    set target [get_hw_targets *210292AE3900*]
+    if {[llength $target] != 1} {error "Expected the connected Nexys A7"}
+    open_hw_target $target
+    set fpga [get_hw_devices -filter {PART == xc7a100t}]
+    if {[llength $fpga] != 1} {error "Expected one Artix-7 100T"}
+    current_hw_device $fpga
+    if {$action eq "flash"} {
+        write_cfgmem -force -format mcs -size 16 -interface SPIx1 -loadbit [list up 0x0 [file normalize build/buttons.bit]] build/buttons.mcs
+        set flashPart [lindex [get_cfgmem_parts -filter {NAME == "s25fl128sxxxxxx0-spi-x1_x2_x4"}] 0]
+        create_hw_cfgmem -hw_device $fpga -mem_dev $flashPart
+        set flashMemory [get_property PROGRAM.HW_CFGMEM $fpga]
+        set_property PROGRAM.FILES [list [file normalize build/buttons.mcs]] $flashMemory
+        set_property PROGRAM.BLANK_CHECK 0 $flashMemory
+        set_property PROGRAM.ERASE 1 $flashMemory
+        set_property PROGRAM.CFG_PROGRAM 1 $flashMemory
+        set_property PROGRAM.VERIFY 1 $flashMemory
+        create_hw_bitstream -hw_device $fpga [get_property PROGRAM.HW_CFGMEM_BITFILE $fpga]
+        program_hw_devices $fpga
+        program_hw_cfgmem $flashMemory
+        puts "FLASH_PROGRAM_VERIFIED"
+        boot_hw_device -timeout 30 $fpga
+        refresh_hw_device $fpga
+        puts "BOOT_CONFIG [get_property REGISTER.CONFIG_STATUS $fpga]"
+    } else {
+        set_property PROGRAM.FILE [file normalize build/buttons.bit] $fpga
+        program_hw_devices $fpga
+    }
+    close_hw_manager
+    exit
+}
+if {$action ne "" && $action ne "build"} {error "Use build, program, or flash"}
 file mkdir build
 exec python -E -B assemble.py
 read_verilog {
     walkieTop.v
-    walkieCpu.v
     memoryMap.v
     audioIo.v
-    uartTx.v
-    uartRx.v
+    uart.v
     cpu/processor.v
     cpu/RAM.v
     cpu/ROM.v
